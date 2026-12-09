@@ -1,32 +1,33 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AuthContext } from "./AuthContext.js";
-
-const STORAGE_KEY = "locora-auth-user";
-const ROLES = ["CUSTOMER", "VENDOR", "ADMIN"];
-
-function readStoredUser() {
-  const role = localStorage.getItem(STORAGE_KEY);
-  return ROLES.includes(role) ? { role } : null;
-}
+import { supabase } from "../lib/supabaseClient";
 
 export default function AuthProvider({ children }) {
-  const [user, setUser] = useState(readStoredUser);
+  const [session, setSession] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  function login(role) {
-    if (!ROLES.includes(role)) {
-      throw new Error("Unsupported user role.");
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setIsLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const signOut = useCallback(async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      throw error;
     }
+  }, []);
 
-    const nextUser = { role };
-    localStorage.setItem(STORAGE_KEY, role);
-    setUser(nextUser);
-  }
-
-  function logout() {
-    localStorage.removeItem(STORAGE_KEY);
-    setUser(null);
-  }
-
-  const value = useMemo(() => ({ user, login, logout }), [user]);
+  const user = session?.user ?? null;
+  const value = useMemo(
+    () => ({ user, session, isLoading, signOut }),
+    [user, session, isLoading, signOut]
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

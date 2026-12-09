@@ -1,0 +1,408 @@
+.shopping-page {
+  min-height: 100vh;
+  background: #f8f3e8;
+}
+
+.shopping-header {
+  min-height: 72px;
+  padding: 0 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: #0b211b;
+  color: #f8f3e8;
+}
+
+.shopping-brand {
+  color: #e4bd76;
+  font: 500 26px "Playfair Display", Georgia, serif;
+  letter-spacing: .04em;
+}
+
+.shopping-cart-link {
+  color: #f8f3e8;
+  font-size: 13px;
+}
+
+.shopping-content {
+  width: min(1180px, 92%);
+  margin: 0 auto;
+  padding: 44px 0 64px;
+}
+
+.shopping-back-link {
+  display: inline-block;
+  margin-bottom: 30px;
+  color: #80633e;
+  font-size: 13px;
+}
+
+.shopping-eyebrow {
+  color: #9b7740;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.vendor-profile-heading {
+  margin-bottom: 32px;
+}
+
+.vendor-profile-heading h1,
+.shopping-page-title {
+  margin: 8px 0;
+  color: #211d17;
+  font: 500 clamp(32px, 4vw, 46px)/1.15 "Playfair Display", Georgia, serif;
+}
+
+.vendor-profile-heading > p:last-child,
+.shopping-cart-count {
+  color: #665c4e;
+  font-size: 14px;
+}
+
+.vendor-products-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 24px;
+}
+
+.vendor-product-card {
+  overflow: hidden;
+  border: 1px solid #e6d7c2;
+  border-radius: 12px;
+  background: #fffaf1;
+  box-shadow: 0 5px 16px #38240e0b;
+}
+
+.vendor-product-card > img,
+.vendor-product-placeholder {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.45;
+  object-fit: cover;
+  background: #e8dcc5;
+}
+
+.vendor-product-placeholder,
+.shopping-cart-placeholder {
+  display: grid;
+  place-items: center;
+  color: #9b7740;
+  font: 500 18px "Playfair Display", Georgia, serif;
+  letter-spacing: .12em;
+}
+
+.vendor-product-details {
+  padding: 18px;
+}
+
+.vendor-product-details h2,
+.shopping-cart-item-details h2,
+.shopping-summary-card h2 {
+  margin: 7px 0 10px;
+  color: #211d17;
+  font: 600 19px/1.3 "Playfair Display", Georgia, serif;
+}
+
+.vendor-product-details > p:not(.shopping-eyebrow):not(.vendor-product-stock) {
+  margin: 0 0 16px;
+  color: #665c4e;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.vendor-product-details > strong {
+  display: block;
+  margin: 14px 0;
+  color: #211d17;
+  font-size: 17px;
+}
+
+.vendor-product-stock {
+  margin-top: 14px;
+  color: #a33428;
+  font-size: 13px;
+}
+
+.shopping-primary-button,
+.shopping-secondary-button {
+  display: block;
+  width: 100%;
+  padding: 13px 16px;
+  border: 1px solid #123b2d;
+  border-radius: 6px;
+  background: #123b2d;
+  color: #fffaf1;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.shopping-primary-button:hover {
+  background: #0b211b;
+}
+
+.shopping-primary-button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.shopping-secondary-button {
+  margin-top: 8px;
+  border-color: #c9b68f;
+  background: transparent;
+  color: #665c4e;
+}
+
+.shopping-message,
+.shopping-empty {
+  padding: 28px;
+  border: 1px solid #e6d7c2;
+  border-radius: 10px;
+  background: #fffaf1;
+  color: #665c4e;
+  text-align: center;
+}
+
+.shopping-error,
+.shopping-success {
+  margin: 18px 0;
+  padding: 14px 16px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.shopping-error {
+  border: 1px solid #e4b7b0;
+  background: #fff3f1;
+  color: #a33428;
+}
+
+.shopping-success {
+  border: 1px solid #b6d2be;
+  background: #eff8f0;
+  color: #1d6332;
+}
+
+.shopping-cart-count {
+  margin-top: 10px;
+}
+
+.shopping-cart-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 24px;
+  margin-top: 26px;
+}
+
+.shopping-cart-items,
+.shopping-summary-card {
+  border: 1px solid #e6d7c2;
+  border-radius: 10px;
+  background: #fffaf1;
+}
+
+.shopping-cart-items {
+  padding: 0 22px;
+}
+
+.shopping-cart-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 22px 0;
+  border-bottom: 1px solid #eee8df;
+}
+
+.shopping-cart-item:last-child {
+  border-bottom: 0;
+}
+
+.shopping-cart-item > img,
+.shopping-cart-placeholder {
+  width: 108px;
+  height: 118px;
+  flex: 0 0 108px;
+  border-radius: 5px;
+  object-fit: cover;
+  background: #e8dcc5;
+}
+
+.shopping-cart-item-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.shopping-cart-item-details h2 {
+  font-size: 17px;
+}
+
+.shopping-quantity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.shopping-quantity button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #d6c9b5;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.shopping-remove-button {
+  margin-top: 9px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #a33428;
+  cursor: pointer;
+  font-size: 12px;
+  text-decoration: underline;
+}
+
+.shopping-item-total {
+  white-space: nowrap;
+}
+
+.shopping-summary-card {
+  padding: 22px;
+}
+
+.shopping-summary-card h2 {
+  margin-top: 0;
+}
+
+.shopping-summary-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #eee8df;
+  color: #665c4e;
+  font-size: 13px;
+}
+
+.shopping-summary-line strong {
+  color: #211d17;
+}
+
+.shopping-grand-total {
+  margin-bottom: 9px;
+  color: #211d17;
+  font-size: 16px;
+}
+
+.shopping-checkout-form {
+  margin-top: 20px;
+}
+
+.shopping-checkout-form h3 {
+  margin-bottom: 12px;
+  font: 600 17px "Playfair Display", Georgia, serif;
+}
+
+.shopping-checkout-form label {
+  display: block;
+  margin: 12px 0;
+  color: #665c4e;
+  font-size: 12px;
+}
+
+.shopping-checkout-form input,
+.shopping-checkout-form textarea {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 10px;
+  border: 1px solid #d6c9b5;
+  border-radius: 5px;
+  background: #fffdf8;
+  color: #211d17;
+  font: inherit;
+  font-size: 13px;
+}
+
+.shopping-checkout-form textarea {
+  min-height: 70px;
+  resize: vertical;
+}
+
+.shopping-empty {
+  margin-top: 24px;
+  padding: 54px 20px;
+}
+
+.shopping-empty h2 {
+  margin-bottom: 10px;
+  color: #211d17;
+  font: 500 26px "Playfair Display", Georgia, serif;
+}
+
+.shopping-empty p {
+  margin-bottom: 22px;
+}
+
+.shopping-empty .shopping-primary-button {
+  max-width: 240px;
+  margin: 0 auto;
+}
+
+@media (max-width: 850px) {
+  .vendor-products-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shopping-cart-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .shopping-summary-card {
+    max-width: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .shopping-header {
+    min-height: 64px;
+  }
+
+  .shopping-content {
+    padding-top: 32px;
+  }
+
+  .vendor-products-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .shopping-cart-items {
+    padding: 0 12px;
+  }
+
+  .shopping-cart-item {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .shopping-cart-item > img,
+  .shopping-cart-placeholder {
+    width: 82px;
+    height: 94px;
+    flex-basis: 82px;
+  }
+
+  .shopping-item-total {
+    margin-left: auto;
+  }
+}

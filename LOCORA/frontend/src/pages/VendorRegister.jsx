@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { supabase } from "../lib/supabaseClient";
 import "./VendorRegister.css";
 
 const VENDORS_STORAGE_KEY = "locora-vendors";
@@ -60,6 +61,8 @@ export default function VendorRegister() {
   const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [signupNeedsConfirmation, setSignupNeedsConfirmation] = useState(false);
+  const [localReviewWarning, setLocalReviewWarning] = useState("");
 
   function getCurrentLocation() {
     setLocationError("");
@@ -114,8 +117,31 @@ export default function VendorRegister() {
         readDocument(businessLicense, "business license"),
         readDocument(idProof, "ID proof"),
       ]);
+      const { data, error } = await supabase.auth.signUp({
+        email: formData.get("email").trim(),
+        password: formData.get("password"),
+        options: {
+          data: {
+            role: "VENDOR",
+            business_name: formData.get("businessName").trim(),
+            category: formData.get("category"),
+            address: formData.get("address").trim(),
+            latitude: coordinates.latitude,
+            longitude: coordinates.longitude,
+          },
+        },
+      });
+
+      if (error) {
+        throw error;
+      }
+      if (!data.user) {
+        throw new Error("Supabase did not return a user after registration.");
+      }
+
       const vendor = {
-        id: `${Date.now()}`,
+        id: data.user.id,
+        userId: data.user.id,
         businessName: formData.get("businessName").trim(),
         category: formData.get("category"),
         address: formData.get("address").trim(),
@@ -128,17 +154,26 @@ export default function VendorRegister() {
         submittedAt: new Date().toISOString(),
       };
 
-      const savedVendors = JSON.parse(
-        localStorage.getItem(VENDORS_STORAGE_KEY) || "[]"
-      );
-      if (!Array.isArray(savedVendors)) {
-        throw new Error("Saved vendor data is invalid. Please contact support.");
+      try {
+        const savedVendors = JSON.parse(
+          localStorage.getItem(VENDORS_STORAGE_KEY) || "[]"
+        );
+        if (!Array.isArray(savedVendors)) {
+          throw new Error("Saved vendor data is invalid.");
+        }
+
+        localStorage.setItem(
+          VENDORS_STORAGE_KEY,
+          JSON.stringify([...savedVendors, vendor])
+        );
+      } catch (storageError) {
+        const detail = storageError instanceof Error ? ` ${storageError.message}` : "";
+        setLocalReviewWarning(
+          `Your account and application were saved, but the local admin preview could not be updated.${detail}`
+        );
       }
 
-      localStorage.setItem(
-        VENDORS_STORAGE_KEY,
-        JSON.stringify([...savedVendors, vendor])
-      );
+      setSignupNeedsConfirmation(!data.session);
       setSubmitted(true);
     } catch (error) {
       setFormError(
@@ -161,6 +196,14 @@ export default function VendorRegister() {
             Your application is submitted. Our admin team will verify your
             documents shortly.
           </p>
+          {signupNeedsConfirmation && (
+            <p>
+              Check your email to confirm your account, then sign in to LOCORA.
+            </p>
+          )}
+          {localReviewWarning && (
+            <p className="vendor-register-error" role="alert">{localReviewWarning}</p>
+          )}
           <Link className="vendor-register-home-link" to="/">Return to LOCORA</Link>
         </section>
       </main>
@@ -178,6 +221,20 @@ export default function VendorRegister() {
         </p>
 
         <div className="vendor-register-fields">
+          <label>
+            Email
+            <input name="email" type="email" autoComplete="email" required />
+          </label>
+          <label>
+            Password
+            <input
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+            />
+          </label>
           <label>
             Business name
             <input name="businessName" type="text" autoComplete="organization" required />

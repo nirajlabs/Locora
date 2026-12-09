@@ -57,8 +57,10 @@
   font-weight: 600;
 }
 
-.auth-card select {
+.auth-card input {
+  display: block;
   width: 100%;
+  margin-top: 7px;
   padding: 13px 14px;
   border: 1px solid #d8cdbb;
   border-radius: 8px;
@@ -79,6 +81,11 @@
   font-weight: 600;
   text-align: center;
   cursor: pointer;
+}
+
+.auth-submit:disabled {
+  cursor: wait;
+  opacity: .7;
 }
 
 .auth-home-link {

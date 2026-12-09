@@ -25,6 +25,17 @@
   font-size: 13px;
 }
 
+.customer-marketplace-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.customer-marketplace-actions a {
+  color: #e4bd76;
+  font-size: 13px;
+}
+
 .customer-marketplace-content {
   width: min(1240px, 92%);
   margin: 0 auto;
@@ -76,6 +87,48 @@
   font-size: 13px;
 }
 
+.customer-vendor-search {
+  max-width: 660px;
+  margin: 0 0 18px;
+  padding: 5px 15px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid #e0d3bd;
+  border-radius: 9px;
+  background: #fffaf1;
+  color: #9b7740;
+  box-shadow: 0 4px 14px #38240e08;
+}
+
+.customer-vendor-search > span {
+  font-size: 23px;
+  line-height: 1;
+}
+
+.customer-vendor-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #211d17;
+  font: inherit;
+  font-size: 13px;
+}
+
+.customer-vendor-search:focus-within {
+  border-color: #9b7740;
+  box-shadow: 0 0 0 3px #9b774022;
+}
+
+.customer-location-summary {
+  margin: 0 0 16px;
+  color: #665c4e;
+  font-size: 12px;
+}
+
 .customer-vendor-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -94,6 +147,10 @@
 .customer-vendor-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 12px 24px #38240e16;
+}
+
+.customer-vendor-link {
+  display: block;
 }
 
 .customer-vendor-image {
@@ -120,11 +177,12 @@
   font: 600 16px/1.35 "Playfair Display", Georgia, serif;
 }
 
-.customer-vendor-rating {
+.customer-vendor-distance {
+  flex: 0 0 auto;
   padding: 4px 6px;
   border-radius: 5px;
-  background: #e6f0dc;
-  color: #315a2b;
+  background: #e8dcc5;
+  color: #5d492b;
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
@@ -136,16 +194,6 @@
   font-size: 12px;
 }
 
-.customer-vendor-local {
-  display: inline-block;
-  margin-top: 12px;
-  color: #9b7740;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
-
 .customer-marketplace-error {
   padding: 16px;
   border: 1px solid #e4b7b0;
@@ -153,6 +201,15 @@
   background: #fff3f1;
   color: #a33428;
   font-size: 14px;
+}
+
+.customer-marketplace-empty {
+  padding: 30px 20px;
+  border: 1px solid #e6d7c2;
+  border-radius: 12px;
+  background: #fffaf1;
+  color: #665c4e;
+  text-align: center;
 }
 
 @media (max-width: 1000px) {
@@ -180,6 +237,14 @@
 
   .customer-marketplace-header span {
     font-size: 11px;
+  }
+
+  .customer-marketplace-actions {
+    gap: 10px;
+  }
+
+  .customer-marketplace-actions a {
+    font-size: 12px;
   }
 
   .customer-marketplace-content {
