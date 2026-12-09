@@ -1,6 +1,14 @@
 import { useState } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
 import Products from "./Products";
+import AdminDashboard from "./pages/AdminDashboard";
+import ProtectedRoute from "./components/ProtectedRoute";
+import CustomerHome from "./pages/CustomerHome";
+import CustomerRegister from "./pages/CustomerRegister";
+import Login from "./pages/Login";
+import PhasePlaceholder from "./pages/PhasePlaceholder";
+import VendorRegister from "./pages/VendorRegister";
 const categories = [
   ["Clothing & Textiles", "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=700&q=85"],
   ["Utensils & Kitchenware", "https://images.unsplash.com/photo-1603204077779-bed963ea7d0e?auto=format&fit=crop&w=700&q=85"],
@@ -54,7 +62,7 @@ function ArrowLink({ children, href = "#trending" }) {
   );
 }
 
-function App() {
+function LandingPage() {
   const [search, setSearch] = useState("");
   const [email, setEmail] = useState("");
   const [notice, setNotice] = useState("");
@@ -383,6 +391,42 @@ function App() {
       )}
 
     </div>
+  );
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/customer-register" element={<CustomerRegister />} />
+      <Route path="/vendor-register" element={<VendorRegister />} />
+      <Route
+        path="/customer-home"
+        element={
+          <ProtectedRoute allowedRole="CUSTOMER">
+            <CustomerHome />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin-dashboard"
+        element={
+          <ProtectedRoute allowedRole="ADMIN">
+            <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/vendor-dashboard"
+        element={
+          <ProtectedRoute allowedRole="VENDOR">
+            <PhasePlaceholder title="Vendor dashboard" />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 
