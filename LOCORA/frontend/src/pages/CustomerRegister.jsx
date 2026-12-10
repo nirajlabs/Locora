@@ -92,6 +92,35 @@ export default function CustomerRegister() {
       }
 
       if (data.session) {
+        const { error: profileError } = await supabase.from("customers").insert({
+          user_id: data.user.id,
+          role: "customer",
+          name: formData.get("name").trim(),
+          phone: formData.get("phone").trim(),
+          location: `(${coordinates.longitude},${coordinates.latitude})`,
+        });
+
+        if (profileError && profileError.code !== "23505") {
+          throw new Error(`Account created, but the customer profile could not be saved: ${profileError.message}`);
+        }
+
+        if (profileError?.code === "23505") {
+          const { data: existingProfile, error: lookupError } = await supabase
+            .from("customers")
+            .select("user_id")
+            .eq("user_id", data.user.id)
+            .maybeSingle();
+
+          if (lookupError || !existingProfile) {
+            throw new Error(
+              lookupError?.message ||
+                "Account created, but the customer profile could not be confirmed."
+            );
+          }
+        }
+      }
+
+      if (data.session) {
         navigate("/customer-home", { replace: true });
       } else {
         setRegistrationMessage(

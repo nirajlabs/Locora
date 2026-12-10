@@ -1,5 +1,6 @@
 alter table public.customers
-  add column if not exists user_id uuid references auth.users(id) on delete cascade;
+  add column if not exists user_id uuid references auth.users(id) on delete cascade,
+  add column if not exists role text;
 
 alter table public.vendors
   add column if not exists user_id uuid references auth.users(id) on delete cascade,
@@ -21,12 +22,32 @@ create policy customers_select_own
   to authenticated
   using ((select auth.uid()) = user_id);
 
+drop policy if exists customers_insert_own on public.customers;
+create policy customers_insert_own
+  on public.customers
+  for insert
+  to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and lower(coalesce(role::text, 'customer')) = 'customer'
+  );
+
 drop policy if exists vendors_select_own on public.vendors;
 create policy vendors_select_own
   on public.vendors
   for select
   to authenticated
   using ((select auth.uid()) = user_id);
+
+drop policy if exists vendors_insert_own_pending on public.vendors;
+create policy vendors_insert_own_pending
+  on public.vendors
+  for insert
+  to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and status = 'PENDING_VERIFICATION'
+  );
 
 drop policy if exists vendors_admin_select_all on public.vendors;
 create policy vendors_admin_select_all
@@ -57,12 +78,13 @@ declare
     nullif(new.raw_user_meta_data ->> 'longitude', '')::double precision;
 begin
   if signup_role = 'CUSTOMER' then
-    insert into public.customers (user_id, name, phone, location)
+    insert into public.customers (user_id, name, phone, location, role)
     values (
       new.id,
       nullif(btrim(new.raw_user_meta_data ->> 'name'), ''),
       nullif(btrim(new.raw_user_meta_data ->> 'phone'), ''),
-      point(signup_longitude, signup_latitude)
+      point(signup_longitude, signup_latitude),
+      'customer'
     )
     on conflict (user_id) do nothing;
   elsif signup_role = 'VENDOR' then

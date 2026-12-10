@@ -139,6 +139,36 @@ export default function VendorRegister() {
         throw new Error("Supabase did not return a user after registration.");
       }
 
+      if (data.session) {
+        const { error: profileError } = await supabase.from("vendors").insert({
+          user_id: data.user.id,
+          business_name: formData.get("businessName").trim(),
+          category: formData.get("category"),
+          address: formData.get("address").trim(),
+          location: `(${coordinates.longitude},${coordinates.latitude})`,
+          status: "PENDING_VERIFICATION",
+        });
+
+        if (profileError && profileError.code !== "23505") {
+          throw new Error(`Account created, but the vendor profile could not be saved: ${profileError.message}`);
+        }
+
+        if (profileError?.code === "23505") {
+          const { data: existingProfile, error: lookupError } = await supabase
+            .from("vendors")
+            .select("user_id")
+            .eq("user_id", data.user.id)
+            .maybeSingle();
+
+          if (lookupError || !existingProfile) {
+            throw new Error(
+              lookupError?.message ||
+                "Account created, but the vendor profile could not be confirmed."
+            );
+          }
+        }
+      }
+
       const vendor = {
         id: data.user.id,
         userId: data.user.id,

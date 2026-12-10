@@ -5,7 +5,7 @@ import { supabase } from "../lib/supabaseClient";
 import "./Login.css";
 
 export default function Login() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, role, isRoleLoading } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -18,14 +18,14 @@ export default function Login() {
     return "/";
   }
 
-  if (isLoading) {
+  if (isLoading || (user && isRoleLoading)) {
     return <main className="auth-page"><p role="status">Checking your session...</p></main>;
   }
 
   if (user) {
     return (
       <Navigate
-        to={getRoleHome(user.app_metadata?.role || user.user_metadata?.role)}
+        to={getRoleHome(role)}
         replace
       />
     );
@@ -38,7 +38,7 @@ export default function Login() {
 
     const formData = new FormData(event.currentTarget);
     try {
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+      const { error: signInError } = await supabase.auth.signInWithPassword({
         email: formData.get("email").trim(),
         password: formData.get("password"),
       });
@@ -47,10 +47,9 @@ export default function Login() {
         throw signInError;
       }
 
-      const destination =
-        location.state?.from?.pathname ||
-        getRoleHome(data.user.app_metadata?.role || data.user.user_metadata?.role);
-      navigate(destination, { replace: true });
+      if (location.state?.from?.pathname) {
+        navigate(location.state.from.pathname, { replace: true });
+      }
     } catch (signInError) {
       setError(
         signInError instanceof Error
