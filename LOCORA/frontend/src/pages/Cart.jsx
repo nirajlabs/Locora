@@ -38,6 +38,7 @@ export default function Cart() {
   const [deliveryDetails, setDeliveryDetails] = useState(EMPTY_DELIVERY_DETAILS);
   const [quotedSubtotal, setQuotedSubtotal] = useState(0);
   const [deliveryFee, setDeliveryFee] = useState(0);
+  const [serviceCharge, setServiceCharge] = useState(0);
   const [quotedTotal, setQuotedTotal] = useState(0);
   const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [hasCustomerProfile, setHasCustomerProfile] = useState(false);
@@ -114,6 +115,7 @@ export default function Cart() {
       if (!user?.id || items.length === 0) {
         setQuotedSubtotal(0);
         setDeliveryFee(0);
+        setServiceCharge(0);
         setQuotedTotal(0);
         setFeeError(null);
         setIsFeeLoading(false);
@@ -139,20 +141,24 @@ export default function Cart() {
 
         const subtotal = Number(data?.subtotal);
         const fee = Number(data?.delivery_fee);
+        const charge = Number(data?.service_charge);
         const total = Number(data?.total);
         if (
           !Number.isFinite(subtotal) ||
           subtotal < 0 ||
           !Number.isFinite(fee) ||
           fee < 0 ||
+          !Number.isFinite(charge) ||
+          charge < 0 ||
           !Number.isFinite(total) ||
-          total < subtotal
+          total + 0.005 < subtotal + fee + charge
         ) {
           throw new Error("Supabase returned an invalid checkout quote.");
         }
         if (isMounted) {
           setQuotedSubtotal(subtotal);
           setDeliveryFee(fee);
+          setServiceCharge(charge);
           setQuotedTotal(total);
         }
       } catch (quoteError) {
@@ -246,6 +252,7 @@ export default function Cart() {
         })),
         subtotal: quotedSubtotal,
         deliveryFee,
+        serviceCharge,
         total: quotedTotal,
         shipping_name: deliveryDetails.name.trim(),
         shipping_phone: deliveryDetails.phone.trim(),
@@ -260,7 +267,7 @@ export default function Cart() {
           supabase
             .from("orders")
             .select(
-              "id, status, total_amount, delivery_fee, created_at, shipping_name, shipping_phone, shipping_address, shipping_city, shipping_state, shipping_postal_code"
+              "id, status, total_amount, delivery_fee, service_charge, created_at, shipping_name, shipping_phone, shipping_address, shipping_city, shipping_state, shipping_postal_code"
             )
             .eq("id", orderId)
             .single(),
@@ -287,6 +294,7 @@ export default function Cart() {
             0
           ),
           deliveryFee: Number(persistedOrder.delivery_fee),
+          serviceCharge: Number(persistedOrder.service_charge),
           total: Number(persistedOrder.total_amount),
         });
       } catch (receiptError) {
@@ -354,6 +362,7 @@ export default function Cart() {
             <div className="shopping-success-totals">
               <div><span>Subtotal</span><strong>{formatPrice(success.subtotal)}</strong></div>
               <div><span>Delivery fee</span><strong>{formatPrice(success.deliveryFee)}</strong></div>
+              <div><span>Service charge (3%)</span><strong>{formatPrice(success.serviceCharge)}</strong></div>
               <div className="shopping-success-grand-total">
                 <span>Total paid</span><strong>{formatPrice(success.total)}</strong>
               </div>
@@ -477,8 +486,16 @@ export default function Cart() {
                     </strong>
                   </div>
                   <p className="shopping-delivery-explainer">
-                    ₹15 per km for each vendor, plus 5% of your product subtotal.
+                    ₹15 per km for each vendor, plus a 3% service charge.
                   </p>
+                  <div className="shopping-summary-line">
+                    <span>Service charge (3%)</span>
+                    <strong>
+                      {isFeeLoading || feeError
+                        ? "—"
+                        : formatPrice(serviceCharge)}
+                    </strong>
+                  </div>
                   {feeError && (
                     <p className="shopping-error" role="alert">
                       {feeError.message}{" "}

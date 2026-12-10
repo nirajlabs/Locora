@@ -35,6 +35,10 @@ alter table public.orders
   add column if not exists delivery_fee numeric(12, 2) not null default 0
     check (delivery_fee >= 0);
 
+alter table public.orders
+  add column if not exists service_charge numeric(12, 2) not null default 0
+    check (service_charge >= 0);
+
 drop function if exists public.calculate_delivery_fee(jsonb);
 
 create function public.calculate_delivery_fee(p_items jsonb)
@@ -54,6 +58,7 @@ declare
   subtotal numeric(12, 2) := 0;
   distance_total_meters double precision := 0;
   delivery_fee numeric(12, 2);
+  service_charge numeric(12, 2);
   visited_vendor_ids uuid[] := array[]::uuid[];
 begin
   if customer_user_id is null then
@@ -151,14 +156,19 @@ begin
   end loop;
 
   delivery_fee := pg_catalog.round(
-    ((distance_total_meters::numeric / 1000) * 15) + (subtotal * 0.05),
+    (distance_total_meters::numeric / 1000) * 15,
+    2
+  );
+  service_charge := pg_catalog.round(
+    subtotal * 0.03,
     2
   );
 
   return pg_catalog.jsonb_build_object(
     'subtotal', subtotal,
     'delivery_fee', delivery_fee,
-    'total', subtotal + delivery_fee
+    'service_charge', service_charge,
+    'total', subtotal + delivery_fee + service_charge
   );
 end;
 $$;
@@ -187,6 +197,7 @@ declare
   new_order_id uuid;
   order_total numeric(12, 2) := 0;
   computed_delivery_fee numeric(12, 2);
+  computed_service_charge numeric(12, 2);
   distance_total_meters double precision := 0;
   selected_vendor_count bigint := 0;
   located_vendor_count bigint := 0;
@@ -251,6 +262,7 @@ begin
     customer_id,
     total_amount,
     delivery_fee,
+    service_charge,
     shipping_name,
     shipping_phone,
     shipping_address,
@@ -260,6 +272,7 @@ begin
   )
   values (
     customer_user_id,
+    0,
     0,
     0,
     btrim(p_shipping_name),
@@ -345,13 +358,18 @@ begin
   end if;
 
   computed_delivery_fee := pg_catalog.round(
-    ((distance_total_meters::numeric / 1000) * 15) + (order_total * 0.05),
+    (distance_total_meters::numeric / 1000) * 15,
+    2
+  );
+  computed_service_charge := pg_catalog.round(
+    order_total * 0.03,
     2
   );
 
   update public.orders
   set delivery_fee = computed_delivery_fee,
-      total_amount = order_total + computed_delivery_fee
+      service_charge = computed_service_charge,
+      total_amount = order_total + computed_delivery_fee + computed_service_charge
   where id = new_order_id;
 
   return new_order_id;

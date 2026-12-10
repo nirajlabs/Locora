@@ -45,7 +45,7 @@ export default function OrderHistory() {
         const { data: orderRows, error: ordersError } = await supabase
           .from("orders")
           .select(
-            "id, status, total_amount, delivery_fee, created_at, shipping_name, shipping_phone, shipping_address, shipping_city, shipping_state, shipping_postal_code"
+            "id, status, total_amount, delivery_fee, service_charge, created_at, shipping_name, shipping_phone, shipping_address, shipping_city, shipping_state, shipping_postal_code"
           )
           .eq("customer_id", user.id)
           .order("created_at", { ascending: false });
@@ -142,6 +142,7 @@ export default function OrderHistory() {
                 0
               );
               const deliveryFee = Number(order.delivery_fee || 0);
+              const serviceCharge = Number(order.service_charge || 0);
 
               return (
                 <article className="order-history-card" key={order.id}>
@@ -198,6 +199,10 @@ export default function OrderHistory() {
                       <p>
                         <span>Delivery</span>
                         <strong>{formatPrice(deliveryFee)}</strong>
+                      </p>
+                      <p>
+                        <span>Service charge (3%)</span>
+                        <strong>{formatPrice(serviceCharge)}</strong>
                       </p>
                       <p className="order-history-grand-total">
                         <span>Total</span>

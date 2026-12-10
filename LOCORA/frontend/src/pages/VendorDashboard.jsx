@@ -71,6 +71,18 @@ function getVendorOrderTotal(order) {
   );
 }
 
+function getCustomerOrderSubtotal(order) {
+  const total = Number(order.total_amount);
+  if (!Number.isFinite(total)) {
+    return getVendorOrderTotal(order);
+  }
+
+  return Math.max(
+    0,
+    total - Number(order.delivery_fee || 0) - Number(order.service_charge || 0)
+  );
+}
+
 function getNextStatus(status) {
   if (status === "PLACED" || status === "PENDING") {
     return "ACCEPTED";
@@ -172,7 +184,7 @@ export default function VendorDashboard() {
             supabase
               .from("order_items")
               .select(
-                "id, order_id, product_id, product_name, vendor_id, quantity, unit_price, orders!inner(id, status, total_amount, shipping_name, shipping_phone, shipping_address, shipping_city, shipping_state, shipping_postal_code, created_at)"
+                "id, order_id, product_id, product_name, vendor_id, quantity, unit_price, orders!inner(id, status, total_amount, delivery_fee, service_charge, shipping_name, shipping_phone, shipping_address, shipping_city, shipping_state, shipping_postal_code, created_at)"
               )
               .eq("vendor_id", vendorData.id)
               .order("created_at", { ascending: false }),
@@ -974,7 +986,7 @@ export default function VendorDashboard() {
                       <tr>
                         <th>Customer</th>
                         <th>Order items</th>
-                        <th>Item total</th>
+                        <th>Order total</th>
                         <th>Delivery address</th>
                         <th>Status</th>
                         <th>Action</th>
@@ -999,7 +1011,18 @@ export default function VendorDashboard() {
                                 ))}
                               </ul>
                             </td>
-                            <td data-label="Item total">{formatPrice(getVendorOrderTotal(order))}</td>
+                            <td data-label="Order total">
+                              <strong className="vendor-order-total-paid">
+                                {formatPrice(order.total_amount)}
+                              </strong>
+                              <span className="vendor-order-total-breakdown">
+                                Subtotal: {formatPrice(getCustomerOrderSubtotal(order))} | Fees:{" "}
+                                {formatPrice(
+                                  Number(order.delivery_fee || 0) +
+                                    Number(order.service_charge || 0)
+                                )}
+                              </span>
+                            </td>
                             <td data-label="Delivery address">
                               {[order.shipping_address, order.shipping_city, order.shipping_state, order.shipping_postal_code]
                                 .filter(Boolean)
