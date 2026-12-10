@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Home, ShoppingCart, UserRound } from "lucide-react";
+import { ClipboardList, Home, ShoppingCart, UserRound } from "lucide-react";
 import { useAuth } from "../auth/useAuth";
 import { useCart } from "../cart/useCart";
 import "./Navbar.css";
@@ -76,6 +76,10 @@ export default function Navbar({ searchValue, onSearchChange }) {
             <Link className="app-navbar-link" to="/cart">
               <ShoppingCart size={15} aria-hidden="true" />
               <span>Cart{itemCount > 0 ? ` (${itemCount})` : ""}</span>
+            </Link>
+            <Link className="app-navbar-link" to="/orders">
+              <ClipboardList size={15} aria-hidden="true" />
+              <span>Orders</span>
             </Link>
             <Link className="app-navbar-link" to="/customer-profile">
               <UserRound size={15} aria-hidden="true" />

@@ -1,0 +1,225 @@
+.order-history-page {
+  min-height: 100vh;
+  background: #f7f7f4;
+  color: #242a25;
+}
+
+.order-history-content {
+  width: min(940px, 92%);
+  margin: 0 auto;
+  padding: 38px 0 70px;
+}
+
+.order-history-back {
+  color: #286849;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.order-history-back:hover {
+  text-decoration: underline;
+}
+
+.order-history-heading {
+  margin: 28px 0 24px;
+}
+
+.order-history-heading > p,
+.order-history-card-heading > div:first-child > p {
+  margin: 0 0 7px;
+  color: #9a7a4c;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .15em;
+}
+
+.order-history-heading h1 {
+  margin: 0;
+  color: #202821;
+  font: 600 clamp(32px, 5vw, 44px)/1.15 "Playfair Display", Georgia, serif;
+}
+
+.order-history-heading > span {
+  display: block;
+  margin-top: 9px;
+  color: #70786f;
+  font-size: 14px;
+}
+
+.order-history-list {
+  display: grid;
+  gap: 18px;
+}
+
+.order-history-card,
+.order-history-empty {
+  padding: clamp(18px, 3.5vw, 28px);
+  border: 1px solid #e6e9e2;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 26px #202a2009;
+}
+
+.order-history-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #eff0ec;
+}
+
+.order-history-card-heading time,
+.order-history-status span {
+  color: #70786f;
+  font-size: 12px;
+}
+
+.order-history-status {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+}
+
+.order-history-status strong {
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: #edf5ed;
+  color: #236448;
+  font-size: 10px;
+  letter-spacing: .04em;
+}
+
+.order-history-reference {
+  margin: 15px 0;
+  color: #70786f;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.order-history-reference strong {
+  color: #39453c;
+}
+
+.order-history-items {
+  padding: 2px 0 14px;
+  border-bottom: 1px solid #eff0ec;
+}
+
+.order-history-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 8px 0;
+  color: #424a43;
+  font-size: 13px;
+}
+
+.order-history-item > span {
+  overflow-wrap: anywhere;
+}
+
+.order-history-item b {
+  color: #737b73;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.order-history-item > strong {
+  flex: 0 0 auto;
+  color: #29352d;
+}
+
+.order-history-items > p {
+  margin: 8px 0;
+  color: #70786f;
+  font-size: 12px;
+}
+
+.order-history-card-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 260px);
+  gap: 22px;
+  padding-top: 16px;
+}
+
+.order-history-delivery > span {
+  color: #70786f;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.order-history-delivery p {
+  margin: 6px 0 0;
+  color: #424a43;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.order-history-totals p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 5px 0;
+  color: #70786f;
+  font-size: 11px;
+}
+
+.order-history-totals strong {
+  color: #39453c;
+}
+
+.order-history-totals .order-history-grand-total {
+  margin-top: 4px;
+  padding-top: 9px;
+  border-top: 1px solid #eff0ec;
+  color: #29352d;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.order-history-empty {
+  color: #70786f;
+  text-align: center;
+}
+
+.order-history-empty h2 {
+  margin: 0 0 9px;
+  color: #202821;
+  font: 600 23px "Playfair Display", Georgia, serif;
+}
+
+.order-history-empty p {
+  margin: 0 0 18px;
+  font-size: 13px;
+}
+
+.order-history-empty a {
+  color: #236448;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.order-history-error {
+  padding: 14px 16px;
+  border: 1px solid #e4b7b0;
+  border-radius: 8px;
+  background: #fff3f1;
+  color: #a33428;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 620px) {
+  .order-history-content {
+    padding-top: 28px;
+  }
+
+  .order-history-card-footer {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+}

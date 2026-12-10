@@ -8,6 +8,7 @@ import VendorRegister from "./pages/VendorRegister";
 import VendorProfile from "./pages/VendorProfile";
 import Cart from "./pages/Cart";
 import Profile from "./pages/Profile";
+import OrderHistory from "./pages/OrderHistory";
 import VendorDashboard from "./pages/VendorDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -55,6 +56,14 @@ export default function App() {
         element={
           <ProtectedRoute allowedRole="CUSTOMER">
             <Cart />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/orders"
+        element={
+          <ProtectedRoute allowedRole="CUSTOMER">
+            <OrderHistory />
           </ProtectedRoute>
         }
       />

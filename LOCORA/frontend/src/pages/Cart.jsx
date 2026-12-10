@@ -361,6 +361,9 @@ export default function Cart() {
             <Link className="shopping-primary-button" to="/customer-home">
               Continue shopping
             </Link>
+            <Link className="shopping-order-history-link" to="/orders">
+              View order history
+            </Link>
           </section>
         ) : (
           <>

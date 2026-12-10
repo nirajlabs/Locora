@@ -455,6 +455,15 @@
   text-decoration: none;
 }
 
+.shopping-order-history-link {
+  display: block;
+  margin-top: 15px;
+  color: #236448;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
 .shopping-grand-total {
   margin-bottom: 9px;
   color: #211d17;

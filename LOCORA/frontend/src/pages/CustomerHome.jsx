@@ -300,8 +300,6 @@ export default function CustomerHome() {
             "id, vendor_id, name, description, category, price, stock_quantity, image_url, created_at"
           )
           .in("vendor_id", [...vendorsById.keys()])
-          .eq("is_available", true)
-          .gt("stock_quantity", 0)
           .order("created_at", { ascending: false });
 
         if (productError) {
@@ -351,7 +349,8 @@ export default function CustomerHome() {
       ...[
         ...new Set(
           products
-            .map((product) => product.category?.trim() || product.vendor.category?.trim())
+            .map((product) => product.category?.trim())
+            .map((category) => category?.trim())
             .filter(Boolean)
         ),
       ]
@@ -370,9 +369,7 @@ export default function CustomerHome() {
     return products.filter((product) => {
       const categoryMatches =
         activeCategory === "All" ||
-        `${product.category || ""} ${product.vendor.category || ""}`
-          .toLowerCase()
-          .includes(activeCategory.toLowerCase());
+        product.category?.trim().toLowerCase() === activeCategory.toLowerCase();
       const searchMatches =
         !query ||
         `${product.name || ""} ${product.category || ""} ${product.vendor.business_name || ""} ${product.vendor.category || ""}`
@@ -609,18 +606,21 @@ export default function CustomerHome() {
                           <span aria-hidden="true">★</span>{" "}
                           {product.rating || product.vendor.rating || "New"}
                         </span>
-                        <span>{product.category || product.vendor.category}</span>
+                        <span>{product.category || "Uncategorized"}</span>
                       </div>
                       <div className="customer-product-footer">
                         <strong>{formatPrice(product.price)}</strong>
                         <button
                           type="button"
+                          disabled={!product.is_available || product.stock_quantity < 1}
                           onClick={() => {
                             addToCart(product);
                             setCartNotice(`${product.name} added to your cart.`);
                           }}
                         >
-                          Add to Cart
+                          {product.is_available && product.stock_quantity > 0
+                            ? "Add to Cart"
+                            : "Sold out"}
                         </button>
                       </div>
                     </div>

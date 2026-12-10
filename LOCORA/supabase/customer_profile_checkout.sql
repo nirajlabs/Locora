@@ -1,5 +1,19 @@
 -- Apply after auth_profiles.sql, marketplace_orders.sql, and get_nearby_vendors.sql.
 
+drop policy if exists products_customer_select_available on public.products;
+create policy products_customer_select_available
+  on public.products
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1
+      from public.vendors
+      where vendors.id = products.vendor_id
+        and vendors.status = 'APPROVED'
+    )
+  );
+
 alter table public.customers
   add column if not exists address text,
   add column if not exists city text,
