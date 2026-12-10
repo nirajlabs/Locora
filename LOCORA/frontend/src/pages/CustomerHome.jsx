@@ -273,7 +273,7 @@ export default function CustomerHome() {
         } else {
           const { data, error } = await supabase
             .from("vendors")
-            .select("id, business_name, category, image_url, location")
+            .select("id, business_name, category, image_url, location, is_open")
             .eq("status", "APPROVED")
             .order("created_at", { ascending: false });
           if (error) {
@@ -291,6 +291,25 @@ export default function CustomerHome() {
           return;
         }
 
+        if (locationMode === "nearby") {
+          const vendorIds = vendorRows.map((vendor) => vendor.id);
+          const { data: vendorStatuses, error: statusError } = await supabase
+            .from("vendors")
+            .select("id, is_open")
+            .in("id", vendorIds);
+          if (statusError) {
+            throw statusError;
+          }
+
+          const openByVendorId = new Map(
+            (vendorStatuses || []).map((vendor) => [vendor.id, vendor.is_open])
+          );
+          vendorRows = vendorRows.map((vendor) => ({
+            ...vendor,
+            is_open: openByVendorId.get(vendor.id) ?? true,
+          }));
+        }
+
         const vendorsById = new Map(
           vendorRows.map((vendor) => [vendor.id, vendor])
         );
@@ -300,6 +319,8 @@ export default function CustomerHome() {
             "id, vendor_id, name, description, category, price, stock_quantity, image_url, created_at"
           )
           .in("vendor_id", [...vendorsById.keys()])
+          .eq("is_available", true)
+          .gt("stock_quantity", 0)
           .order("created_at", { ascending: false });
 
         if (productError) {
@@ -592,6 +613,9 @@ export default function CustomerHome() {
                       <span className="customer-product-distance">
                         {formatDistance(product.distance_meters)}
                       </span>
+                      {product.vendor.is_open === false && (
+                        <span className="customer-store-closed-badge">Store closed</span>
+                      )}
                     </div>
                     <div className="customer-product-details">
                       <Link
@@ -612,13 +636,19 @@ export default function CustomerHome() {
                         <strong>{formatPrice(product.price)}</strong>
                         <button
                           type="button"
-                          disabled={!product.is_available || product.stock_quantity < 1}
+                          disabled={
+                            !product.is_available ||
+                            product.stock_quantity < 1 ||
+                            product.vendor.is_open === false
+                          }
                           onClick={() => {
                             addToCart(product);
                             setCartNotice(`${product.name} added to your cart.`);
                           }}
                         >
-                          {product.is_available && product.stock_quantity > 0
+                          {product.vendor.is_open === false
+                            ? "Store closed"
+                            : product.is_available && product.stock_quantity > 0
                             ? "Add to Cart"
                             : "Sold out"}
                         </button>

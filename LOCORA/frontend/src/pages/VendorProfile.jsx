@@ -30,7 +30,7 @@ export default function VendorProfile() {
         const [vendorResult, productsResult] = await Promise.all([
           supabase
             .from("vendors")
-            .select("id, business_name, category, image_url")
+            .select("id, business_name, category, image_url, is_open")
             .eq("id", vendorId)
             .eq("status", "APPROVED")
             .maybeSingle(),
@@ -102,7 +102,11 @@ export default function VendorProfile() {
             <div className="vendor-profile-heading">
               <p className="shopping-eyebrow">{vendor.category || "Local business"}</p>
               <h1>{vendor.business_name}</h1>
-              <p>Explore products from this local business.</p>
+              <p>
+                {vendor.is_open
+                  ? "Explore products from this local business."
+                  : "This store is currently closed and is not accepting orders."}
+              </p>
             </div>
 
             {cartMessage && <p className="shopping-success" role="status">{cartMessage}</p>}
@@ -123,7 +127,9 @@ export default function VendorProfile() {
                       <h2>{product.name}</h2>
                       {product.description && <p>{product.description}</p>}
                       <strong>{formatPrice(product.price)}</strong>
-                      {product.stock_quantity < 1 ? (
+                      {!vendor.is_open ? (
+                        <p className="vendor-product-stock">This store is currently closed</p>
+                      ) : product.stock_quantity < 1 ? (
                         <p className="vendor-product-stock">Currently out of stock</p>
                       ) : (
                         <button

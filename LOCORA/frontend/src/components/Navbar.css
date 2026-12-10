@@ -20,6 +20,17 @@
   letter-spacing: .04em;
 }
 
+.app-navbar-context {
+  min-width: 0;
+  margin-right: auto;
+  overflow: hidden;
+  color: #536157;
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .app-navbar-search {
   display: flex;
   width: min(100%, 560px);

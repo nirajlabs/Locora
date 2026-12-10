@@ -5,7 +5,7 @@ import { useAuth } from "../auth/useAuth";
 import { useCart } from "../cart/useCart";
 import "./Navbar.css";
 
-export default function Navbar({ searchValue, onSearchChange }) {
+export default function Navbar({ searchValue, onSearchChange, workspaceName }) {
   const { user, role, isLoading, isRoleLoading, signOut } = useAuth();
   const { itemCount } = useCart();
   const navigate = useNavigate();
@@ -38,6 +38,11 @@ export default function Navbar({ searchValue, onSearchChange }) {
       <Link className="app-navbar-brand" to="/" aria-label="LOCORA home">
         LOCORA
       </Link>
+      {workspaceName && (
+        <span className="app-navbar-context" title={workspaceName}>
+          {workspaceName}
+        </span>
+      )}
 
       {typeof onSearchChange === "function" && (
         <label className="app-navbar-search">

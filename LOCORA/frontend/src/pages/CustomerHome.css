@@ -461,6 +461,18 @@
   box-shadow: 0 2px 8px #00000012;
 }
 
+.customer-store-closed-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: #282f2aeb;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
 .customer-product-details {
   padding: 13px 14px 14px;
 }
