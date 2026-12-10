@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import Navbar from "../components/Navbar";
 import { useCart } from "../cart/useCart";
 import { supabase } from "../lib/supabaseClient";
 import "./Shopping.css";
@@ -9,8 +10,9 @@ function formatPrice(price) {
 }
 
 export default function VendorProfile() {
-  const { vendorId } = useParams();
-  const { addToCart, itemCount } = useCart();
+  const { id, vendorId: legacyVendorId } = useParams();
+  const vendorId = id || legacyVendorId;
+  const { addToCart, itemCount, total } = useCart();
   const [vendor, setVendor] = useState(null);
   const [products, setProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -84,12 +86,7 @@ export default function VendorProfile() {
 
   return (
     <main className="shopping-page">
-      <header className="shopping-header">
-        <Link className="shopping-brand" to="/customer-home">LOCORA</Link>
-        <Link className="shopping-cart-link" to="/cart">
-          Cart ({itemCount})
-        </Link>
-      </header>
+      <Navbar />
 
       <section className="shopping-content">
         <Link className="shopping-back-link" to="/customer-home">
@@ -145,6 +142,16 @@ export default function VendorProfile() {
           </>
         )}
       </section>
+
+      {itemCount > 0 && (
+        <Link className="vendor-sticky-cart" to="/cart">
+          <span>
+            {itemCount} {itemCount === 1 ? "item" : "items"} in your cart
+          </span>
+          <strong>{formatPrice(total)}</strong>
+          <span className="vendor-sticky-cart-action">View cart <span aria-hidden="true">→</span></span>
+        </Link>
+      )}
     </main>
   );
 }

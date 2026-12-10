@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
+import {
+  validateVendorDocument,
+  removeVendorDocuments,
+  uploadVendorDocument,
+} from "../lib/vendorDocuments";
 import "./VendorRegister.css";
-
-const VENDORS_STORAGE_KEY = "locora-vendors";
-const MAX_DOCUMENT_SIZE = 1024 * 1024;
-const ACCEPTED_DOCUMENT_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 
 function getGeolocationError(error) {
   switch (error.code) {
@@ -20,39 +21,6 @@ function getGeolocationError(error) {
   }
 }
 
-function readDocument(file, label) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== "string") {
-        reject(new Error(`Unable to read ${label}. Please choose another file.`));
-        return;
-      }
-
-      resolve({
-        name: file.name,
-        type: file.type,
-        size: file.size,
-        content: reader.result,
-      });
-    };
-    reader.onerror = () => reject(new Error(`Unable to read ${label}. Please try again.`));
-    reader.readAsDataURL(file);
-  });
-}
-
-function validateDocument(file, label) {
-  if (!file || file.size === 0) {
-    throw new Error(`Please upload your ${label.toLowerCase()}.`);
-  }
-  if (!ACCEPTED_DOCUMENT_TYPES.includes(file.type)) {
-    throw new Error(`${label} must be a PDF, JPG, or PNG file.`);
-  }
-  if (file.size > MAX_DOCUMENT_SIZE) {
-    throw new Error(`${label} must be 1 MB or smaller.`);
-  }
-}
-
 export default function VendorRegister() {
   const [coordinates, setCoordinates] = useState(null);
   const [locationMessage, setLocationMessage] = useState("");
@@ -62,7 +30,7 @@ export default function VendorRegister() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [signupNeedsConfirmation, setSignupNeedsConfirmation] = useState(false);
-  const [localReviewWarning, setLocalReviewWarning] = useState("");
+  const [uploadWarning, setUploadWarning] = useState("");
 
   function getCurrentLocation() {
     setLocationError("");
@@ -107,16 +75,13 @@ export default function VendorRegister() {
     const formData = new FormData(event.currentTarget);
     const businessLicense = formData.get("businessLicense");
     const idProof = formData.get("idProof");
+    const uploadedPaths = [];
 
     try {
-      validateDocument(businessLicense, "Business license");
-      validateDocument(idProof, "ID proof");
+      validateVendorDocument(businessLicense, "Business license");
+      validateVendorDocument(idProof, "ID proof");
       setIsSubmitting(true);
 
-      const [licenseDocument, idDocument] = await Promise.all([
-        readDocument(businessLicense, "business license"),
-        readDocument(idProof, "ID proof"),
-      ]);
       const { data, error } = await supabase.auth.signUp({
         email: formData.get("email").trim(),
         password: formData.get("password"),
@@ -139,73 +104,60 @@ export default function VendorRegister() {
         throw new Error("Supabase did not return a user after registration.");
       }
 
-      if (data.session) {
-        const { error: profileError } = await supabase.from("vendors").insert({
+      if (!data.session) {
+        setSignupNeedsConfirmation(true);
+        setUploadWarning(
+          "Your account needs email confirmation before the verification documents can be uploaded. After confirming, sign in and upload them from your vendor dashboard."
+        );
+        setSubmitted(true);
+        return;
+      }
+
+      const licenseUpload = await uploadVendorDocument(
+        data.user.id,
+        businessLicense,
+        "business-license"
+      );
+      uploadedPaths.push(licenseUpload.path);
+
+      const idProofUpload = await uploadVendorDocument(
+        data.user.id,
+        idProof,
+        "id-proof"
+      );
+      uploadedPaths.push(idProofUpload.path);
+
+      const { error: profileError } = await supabase.from("vendors").upsert(
+        {
           user_id: data.user.id,
           business_name: formData.get("businessName").trim(),
           category: formData.get("category"),
           address: formData.get("address").trim(),
           location: `(${coordinates.longitude},${coordinates.latitude})`,
+          document_url: licenseUpload.url,
+          id_document_url: idProofUpload.url,
           status: "PENDING_VERIFICATION",
-        });
-
-        if (profileError && profileError.code !== "23505") {
-          throw new Error(`Account created, but the vendor profile could not be saved: ${profileError.message}`);
-        }
-
-        if (profileError?.code === "23505") {
-          const { data: existingProfile, error: lookupError } = await supabase
-            .from("vendors")
-            .select("user_id")
-            .eq("user_id", data.user.id)
-            .maybeSingle();
-
-          if (lookupError || !existingProfile) {
-            throw new Error(
-              lookupError?.message ||
-                "Account created, but the vendor profile could not be confirmed."
-            );
-          }
-        }
-      }
-
-      const vendor = {
-        id: data.user.id,
-        userId: data.user.id,
-        businessName: formData.get("businessName").trim(),
-        category: formData.get("category"),
-        address: formData.get("address").trim(),
-        location: coordinates,
-        documents: {
-          businessLicense: licenseDocument,
-          idProof: idDocument,
         },
-        status: "PENDING_VERIFICATION",
-        submittedAt: new Date().toISOString(),
-      };
+        { onConflict: "user_id" }
+      );
 
-      try {
-        const savedVendors = JSON.parse(
-          localStorage.getItem(VENDORS_STORAGE_KEY) || "[]"
-        );
-        if (!Array.isArray(savedVendors)) {
-          throw new Error("Saved vendor data is invalid.");
-        }
-
-        localStorage.setItem(
-          VENDORS_STORAGE_KEY,
-          JSON.stringify([...savedVendors, vendor])
-        );
-      } catch (storageError) {
-        const detail = storageError instanceof Error ? ` ${storageError.message}` : "";
-        setLocalReviewWarning(
-          `Your account and application were saved, but the local admin preview could not be updated.${detail}`
+      if (profileError) {
+        throw new Error(
+          `Documents uploaded, but the vendor profile could not be saved: ${profileError.message}`
         );
       }
 
-      setSignupNeedsConfirmation(!data.session);
+      uploadedPaths.length = 0;
+      setSignupNeedsConfirmation(false);
       setSubmitted(true);
     } catch (error) {
+      if (uploadedPaths.length > 0) {
+        try {
+          await removeVendorDocuments(uploadedPaths);
+        } catch (cleanupError) {
+          console.error("Unable to clean up uploaded verification files:", cleanupError);
+        }
+      }
       setFormError(
         error instanceof Error
           ? error.message
@@ -221,18 +173,21 @@ export default function VendorRegister() {
         <section className="vendor-register-card vendor-submit-success" role="status">
           <span className="vendor-success-mark" aria-hidden="true">✓</span>
           <p className="vendor-register-eyebrow">Application received</p>
-          <h1>Thank you for applying</h1>
-          <p>
-            Your application is submitted. Our admin team will verify your
-            documents shortly.
-          </p>
-          {signupNeedsConfirmation && (
+          <h1>{signupNeedsConfirmation ? "Confirm your email" : "Thank you for applying"}</h1>
+          {signupNeedsConfirmation ? (
+            <>
+              <p>
+                Check your email to confirm your account, then sign in to LOCORA.
+              </p>
+              <p className="vendor-register-error" role="alert">
+                {uploadWarning}
+              </p>
+            </>
+          ) : (
             <p>
-              Check your email to confirm your account, then sign in to LOCORA.
+              Your application and verification documents were submitted. Our admin team
+              will review them shortly.
             </p>
-          )}
-          {localReviewWarning && (
-            <p className="vendor-register-error" role="alert">{localReviewWarning}</p>
           )}
           <Link className="vendor-register-home-link" to="/">Return to LOCORA</Link>
         </section>
@@ -310,8 +265,8 @@ export default function VendorRegister() {
           <legend>Verification documents</legend>
           <p>Upload a PDF, JPG, or PNG file up to 1 MB for each document.</p>
           <p className="vendor-document-notice">
-            Prototype note: files are stored in this browser for the mock review flow.
-            Do not upload sensitive production documents.
+            Documents are stored in a public bucket. Anyone with a document URL may
+            access the file; do not upload sensitive production identity documents.
           </p>
           <label>
             Business license

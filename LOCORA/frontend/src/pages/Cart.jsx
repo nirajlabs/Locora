@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useCart } from "../cart/useCart";
 import { useAuth } from "../auth/useAuth";
+import Navbar from "../components/Navbar";
 import { supabase } from "../lib/supabaseClient";
 import "./Shopping.css";
 
@@ -65,10 +66,7 @@ export default function Cart() {
 
   return (
     <main className="shopping-page">
-      <header className="shopping-header">
-        <Link className="shopping-brand" to="/customer-home">LOCORA</Link>
-        <Link className="shopping-cart-link" to="/customer-home">Continue shopping</Link>
-      </header>
+      <Navbar />
 
       <section className="shopping-content">
         <p className="shopping-eyebrow">Your selection</p>

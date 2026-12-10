@@ -1,0 +1,159 @@
+.app-navbar {
+  position: sticky;
+  z-index: 40;
+  top: 0;
+  display: flex;
+  min-height: 74px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 12px 5%;
+  border-bottom: 1px solid #eee8df;
+  background: #fffdf9;
+  box-shadow: 0 4px 18px #38240e08;
+}
+
+.app-navbar-brand {
+  flex: 0 0 auto;
+  color: #123b2d;
+  font: 500 25px "Playfair Display", Georgia, serif;
+  letter-spacing: .04em;
+}
+
+.app-navbar-search {
+  display: flex;
+  width: min(100%, 560px);
+  min-width: 180px;
+  align-items: center;
+  gap: 11px;
+  padding: 5px 14px;
+  border: 1px solid #e8dfd1;
+  border-radius: 10px;
+  background: #f7f5f1;
+  color: #7d765f;
+}
+
+.app-navbar-search:focus-within {
+  border-color: #8d9f80;
+  box-shadow: 0 0 0 3px #123b2d14;
+}
+
+.app-navbar-search svg {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+
+.app-navbar-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #211d17;
+  font: inherit;
+  font-size: 13px;
+}
+
+.app-navbar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.app-navbar-link,
+.app-navbar-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #123b2d;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.app-navbar-link:hover {
+  background: #f1eadd;
+}
+
+.app-navbar-logout {
+  border-color: #d9b7ae;
+  background: #fff4f1;
+  color: #9c3d31;
+  cursor: pointer;
+}
+
+.app-navbar-logout:hover {
+  background: #fce8e3;
+}
+
+.app-navbar-logout:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.app-navbar-error {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 5%;
+  max-width: min(420px, 90vw);
+  padding: 10px 12px;
+  border: 1px solid #e4b7b0;
+  border-radius: 7px;
+  background: #fff3f1;
+  color: #a33428;
+  font-size: 12px;
+  box-shadow: 0 8px 20px #211d1718;
+}
+
+@media (max-width: 760px) {
+  .app-navbar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 11px 5%;
+  }
+
+  .app-navbar-brand {
+    margin-right: auto;
+    font-size: 23px;
+  }
+
+  .app-navbar-search {
+    order: 1;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .app-navbar-actions {
+    gap: 4px;
+  }
+}
+
+@media (max-width: 420px) {
+  .app-navbar {
+    padding-right: 4%;
+    padding-left: 4%;
+  }
+
+  .app-navbar-actions {
+    gap: 0;
+  }
+
+  .app-navbar-link,
+  .app-navbar-logout {
+    padding: 8px 7px;
+    font-size: 11px;
+  }
+}

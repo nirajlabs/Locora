@@ -6,50 +6,6 @@
   color: #211d17;
 }
 
-.entry-header {
-  min-height: 78px;
-  padding: 0 6%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  border-bottom: 1px solid #e8dccb;
-}
-
-.entry-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: #123b2d;
-  font: 500 25px "Playfair Display", Georgia, serif;
-  letter-spacing: .04em;
-}
-
-.entry-brand-mark {
-  color: #b89554;
-  font-size: 24px;
-}
-
-.entry-header-note {
-  color: #746a5d;
-  font: 14px "Playfair Display", Georgia, serif;
-}
-
-.entry-sign-in {
-  padding: 9px 14px;
-  border: 1px solid #c9b68f;
-  border-radius: 30px;
-  color: #123b2d;
-  font-size: 12px;
-  font-weight: 600;
-  transition: background .2s, color .2s;
-}
-
-.entry-sign-in:hover {
-  background: #123b2d;
-  color: #fffaf1;
-}
-
 .entry-content {
   width: min(1320px, 88%);
   margin: 0 auto;
@@ -211,15 +167,6 @@
 }
 
 @media (max-width: 760px) {
-  .entry-header {
-    min-height: 68px;
-    padding: 0 5%;
-  }
-
-  .entry-header-note {
-    display: none;
-  }
-
   .entry-content {
     width: 90%;
     padding-top: 34px;
@@ -242,14 +189,6 @@
 }
 
 @media (max-width: 460px) {
-  .entry-brand {
-    font-size: 22px;
-  }
-
-  .entry-sign-in {
-    padding: 8px 11px;
-  }
-
   .entry-intro h1 {
     font-size: 38px;
   }

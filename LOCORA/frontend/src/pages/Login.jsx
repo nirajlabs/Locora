@@ -1,18 +1,16 @@
 import { useState } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
 import { supabase } from "../lib/supabaseClient";
 import "./Login.css";
 
 export default function Login() {
   const { user, isLoading, role, isRoleLoading } = useAuth();
-  const location = useLocation();
-  const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   function getRoleHome(role) {
-    if (role === "CUSTOMER") return "/customer-home";
+    if (role === "CUSTOMER") return "/";
     if (role === "VENDOR") return "/vendor-dashboard";
     if (role === "ADMIN") return "/admin-dashboard";
     return "/";
@@ -47,9 +45,6 @@ export default function Login() {
         throw signInError;
       }
 
-      if (location.state?.from?.pathname) {
-        navigate(location.state.from.pathname, { replace: true });
-      }
     } catch (signInError) {
       setError(
         signInError instanceof Error

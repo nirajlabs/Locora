@@ -1,8 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { Bell, ChevronDown, Home, MapPin, Search, ShoppingCart, UserRound } from "lucide-react";
+import Navbar from "../components/Navbar";
 import { useCart } from "../cart/useCart";
 import { supabase } from "../lib/supabaseClient";
 import "./CustomerHome.css";
+
+const CATEGORIES = [
+  { label: "All", icon: "✦" },
+  { label: "Burger", icon: "🍔" },
+  { label: "Pizza", icon: "🍕" },
+  { label: "Ramen", icon: "🍜" },
+  { label: "Coffee", icon: "☕" },
+  { label: "Bakery", icon: "🥐" },
+  { label: "Dessert", icon: "🍰" },
+  { label: "Groceries", icon: "🛍️" },
+  { label: "Services", icon: "✂️" },
+];
 
 const CATEGORY_IMAGES = {
   restaurant:
@@ -11,8 +25,10 @@ const CATEGORY_IMAGES = {
     "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=85",
   service:
     "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=900&q=85",
+  food:
+    "https://images.unsplash.com/photo-1546549032-9571cd6b27df?auto=format&fit=crop&w=900&q=85",
   default:
-    "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=85",
+    "https://images.unsplash.com/photo-1546549032-9571cd6b27df?auto=format&fit=crop&w=900&q=85",
 };
 
 function getGeolocationError(error) {
@@ -47,71 +63,231 @@ function getCurrentPosition() {
   });
 }
 
-function getVendorImage(vendor) {
-  if (typeof vendor.image_url === "string") {
+function getImageUrl(imageUrl) {
+  if (typeof imageUrl === "string") {
     try {
-      const imageUrl = new URL(vendor.image_url);
-      if (imageUrl.protocol === "https:" || imageUrl.protocol === "http:") {
-        return imageUrl.toString();
+      const url = new URL(imageUrl);
+      if (url.protocol === "https:" || url.protocol === "http:") {
+        return url.toString();
       }
     } catch {
-      // Use a category image when the saved image URL is invalid.
+      return null;
     }
   }
 
-  const category = vendor.category?.toLowerCase();
-  if (category && CATEGORY_IMAGES[category]) {
-    return CATEGORY_IMAGES[category];
-  }
+  return null;
+}
 
-  return CATEGORY_IMAGES.default;
+function getProductImage(product) {
+  return (
+    getImageUrl(product.image_url) ||
+    getImageUrl(product.vendor.image_url) ||
+    CATEGORY_IMAGES[product.vendor.category?.toLowerCase()] ||
+    CATEGORY_IMAGES.food
+  );
 }
 
 function formatDistance(distanceMeters) {
+  if (distanceMeters === null || distanceMeters === undefined) {
+    return "Distance unavailable";
+  }
   const distance = Number(distanceMeters);
   if (!Number.isFinite(distance) || distance < 0) {
     return "Distance unavailable";
   }
-  if (distance < 1000) {
-    return `${Math.round(distance)} m away`;
+  if (distance < 100) {
+    return "<0.1 km";
   }
-  return `${(distance / 1000).toFixed(1)} km away`;
+  return `${(distance / 1000).toFixed(1)} km`;
+}
+
+function getCoordinates(location) {
+  if (typeof location === "string") {
+    const match = /^\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)$/.exec(
+      location
+    );
+    if (match) {
+      return { longitude: Number(match[1]), latitude: Number(match[2]) };
+    }
+  }
+
+  if (
+    location &&
+    typeof location.x === "number" &&
+    typeof location.y === "number"
+  ) {
+    return { longitude: location.x, latitude: location.y };
+  }
+
+  if (
+    location &&
+    Array.isArray(location.coordinates) &&
+    location.coordinates.length >= 2
+  ) {
+    return {
+      longitude: Number(location.coordinates[0]),
+      latitude: Number(location.coordinates[1]),
+    };
+  }
+
+  return null;
+}
+
+function getDistanceMeters(from, location) {
+  const to = getCoordinates(location);
+  if (!from || !to) {
+    return null;
+  }
+
+  const radians = (degrees) => (degrees * Math.PI) / 180;
+  const latitudeDelta = radians(to.latitude - from.latitude);
+  const longitudeDelta = radians(to.longitude - from.longitude);
+  const arc =
+    Math.sin(latitudeDelta / 2) ** 2 +
+    Math.cos(radians(from.latitude)) *
+      Math.cos(radians(to.latitude)) *
+      Math.sin(longitudeDelta / 2) ** 2;
+
+  return 6371000 * 2 * Math.atan2(Math.sqrt(arc), Math.sqrt(1 - arc));
+}
+
+function formatPrice(value) {
+  return `₹${Number(value).toLocaleString("en-IN")}`;
 }
 
 export default function CustomerHome() {
-  const { itemCount } = useCart();
-  const [vendors, setVendors] = useState([]);
+  const { addToCart, itemCount } = useCart();
+  const [products, setProducts] = useState([]);
   const [coordinates, setCoordinates] = useState(null);
+  const [locationMode, setLocationMode] = useState("nearby");
+  const [locationRequestId, setLocationRequestId] = useState(0);
+  const [isLocating, setIsLocating] = useState(true);
   const [locationError, setLocationError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [isAddressMenuOpen, setIsAddressMenuOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [cartNotice, setCartNotice] = useState("");
 
   useEffect(() => {
     let isMounted = true;
 
-    async function loadNearbyVendors(latitude, longitude) {
+    async function locateCustomer() {
+      setIsLocating(true);
       try {
-        const { data, error } = await supabase.rpc("get_nearby_vendors", {
-          customer_lat: latitude,
-          customer_lon: longitude,
-        });
-
-        if (error) {
-          throw error;
-        }
-
+        const { coords } = await getCurrentPosition();
         if (isMounted) {
-          setVendors(Array.isArray(data) ? data : []);
-          setLoadError("");
+          setCoordinates({
+            latitude: coords.latitude,
+            longitude: coords.longitude,
+          });
+          setLocationError("");
         }
+      } catch (error) {
+        if (isMounted) {
+          setLocationError(getGeolocationError(error));
+        }
+      } finally {
+        if (isMounted) {
+          setIsLocating(false);
+        }
+      }
+    }
+
+    locateCustomer();
+    return () => {
+      isMounted = false;
+    };
+  }, [locationRequestId]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadProducts() {
+      if (locationMode === "nearby" && !coordinates) {
+        if (locationError) {
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      setIsLoading(true);
+      setLoadError("");
+
+      try {
+        let vendorRows;
+        if (locationMode === "nearby") {
+          const { data, error } = await supabase.rpc("get_nearby_vendors", {
+            customer_lat: coordinates.latitude,
+            customer_lon: coordinates.longitude,
+          });
+          if (error) {
+            throw error;
+          }
+          vendorRows = Array.isArray(data) ? data : [];
+        } else {
+          const { data, error } = await supabase
+            .from("vendors")
+            .select("id, business_name, category, image_url, location")
+            .eq("status", "APPROVED")
+            .order("created_at", { ascending: false });
+          if (error) {
+            throw error;
+          }
+          vendorRows = data || [];
+        }
+
+        if (!isMounted) {
+          return;
+        }
+
+        if (vendorRows.length === 0) {
+          setProducts([]);
+          return;
+        }
+
+        const vendorsById = new Map(
+          vendorRows.map((vendor) => [vendor.id, vendor])
+        );
+        const { data: productRows, error: productError } = await supabase
+          .from("products")
+          .select(
+            "id, vendor_id, name, description, category, price, stock_quantity, image_url, created_at"
+          )
+          .in("vendor_id", [...vendorsById.keys()])
+          .eq("is_available", true)
+          .gt("stock_quantity", 0)
+          .order("created_at", { ascending: false });
+
+        if (productError) {
+          throw productError;
+        }
+        if (!isMounted) {
+          return;
+        }
+
+        setProducts(
+          (productRows || []).map((product) => {
+            const vendor = vendorsById.get(product.vendor_id);
+            return {
+              ...product,
+              vendor,
+              distance_meters:
+                vendor.distance_meters ??
+                getDistanceMeters(coordinates, vendor.location),
+            };
+          })
+        );
       } catch (error) {
         if (isMounted) {
           setLoadError(
             error instanceof Error
               ? error.message
-              : "Unable to load nearby vendors."
+              : "Unable to load local products."
           );
+          setProducts([]);
         }
       } finally {
         if (isMounted) {
@@ -120,134 +296,294 @@ export default function CustomerHome() {
       }
     }
 
-    getCurrentPosition()
-      .then(({ coords: position }) => {
-        if (!isMounted) {
-          return;
-        }
-        const currentCoordinates = {
-          latitude: position.latitude,
-          longitude: position.longitude,
-        };
-        setCoordinates(currentCoordinates);
-        setLocationError("");
-        loadNearbyVendors(
-          currentCoordinates.latitude,
-          currentCoordinates.longitude
-        );
-      })
-      .catch((error) => {
-        if (isMounted) {
-          setLocationError(getGeolocationError(error));
-          setIsLoading(false);
-        }
-      });
-
+    loadProducts();
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [locationMode, coordinates, locationError]);
 
-  const filteredVendors = useMemo(() => {
+  const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) {
-      return vendors;
-    }
+    return products.filter((product) => {
+      const categoryMatches =
+        selectedCategory === "All" ||
+        `${product.category || ""} ${product.vendor.category || ""}`
+          .toLowerCase()
+          .includes(selectedCategory.toLowerCase());
+      const searchMatches =
+        !query ||
+        `${product.name || ""} ${product.category || ""} ${product.vendor.business_name || ""} ${product.vendor.category || ""}`
+          .toLowerCase()
+          .includes(query);
 
-    return vendors.filter((vendor) =>
-      `${vendor.business_name || ""} ${vendor.category || ""}`
-        .toLowerCase()
-        .includes(query)
-    );
-  }, [search, vendors]);
+      return categoryMatches && searchMatches;
+    });
+  }, [products, search, selectedCategory]);
+
+  function chooseLocationMode(mode) {
+    setLocationMode(mode);
+    setIsLoading(true);
+  }
+
+  function retryLocation() {
+    setCoordinates(null);
+    setLocationError("");
+    setIsLoading(true);
+    setLocationRequestId((current) => current + 1);
+  }
+
+  function focusSearch() {
+    document.getElementById("app-navbar-search")?.focus();
+  }
 
   return (
     <main className="customer-home-page">
-      <header className="customer-marketplace-header">
-        <Link className="customer-marketplace-brand" to="/">LOCORA</Link>
-        <div className="customer-marketplace-actions">
-          <span>Discover local businesses</span>
-          <Link to="/cart">Cart ({itemCount})</Link>
+      <Navbar searchValue={search} onSearchChange={setSearch} />
+
+      <header className="customer-top-header">
+        <div className="customer-address-menu">
+          <button
+            className="customer-address-trigger"
+            type="button"
+            aria-expanded={isAddressMenuOpen}
+            onClick={() => setIsAddressMenuOpen((isOpen) => !isOpen)}
+          >
+            <span className="customer-address-pin" aria-hidden="true">
+              <MapPin size={19} />
+            </span>
+            <span>
+              <small>DELIVERY ADDRESS</small>
+              <strong>{locationMode === "nearby" ? "Current location" : "All locations"}</strong>
+            </span>
+            <span className="customer-dropdown-chevron" aria-hidden="true">
+              <ChevronDown size={17} />
+            </span>
+          </button>
+          {isAddressMenuOpen && (
+            <div className="customer-address-popover">
+              <strong>Delivery location</strong>
+              <p>
+                {coordinates
+                  ? `${coordinates.latitude.toFixed(5)}, ${coordinates.longitude.toFixed(5)}`
+                  : locationError || "Finding your current location..."}
+              </p>
+              <button type="button" onClick={retryLocation}>
+                Use my current location
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="customer-top-actions">
+          <button
+            className="customer-header-icon"
+            type="button"
+            aria-label="Focus search"
+            onClick={focusSearch}
+          >
+            <Search size={19} aria-hidden="true" />
+          </button>
+          <div className="customer-notifications">
+            <button
+              className="customer-header-icon"
+              type="button"
+              aria-label="Notifications"
+              aria-expanded={isNotificationsOpen}
+              onClick={() => setIsNotificationsOpen((isOpen) => !isOpen)}
+            >
+              <Bell size={19} aria-hidden="true" />
+            </button>
+            {isNotificationsOpen && (
+              <div className="customer-notification-popover" role="status">
+                You’re all caught up.
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
       <section className="customer-marketplace-content">
-        <div className="customer-marketplace-heading">
-          <div>
-            <p className="customer-marketplace-eyebrow">Made for your neighbourhood</p>
-            <h1>Find your new local favourite</h1>
-            <p>Discover independent businesses and community favourites near you.</p>
+        <section className="customer-hero-banner">
+          <div className="customer-hero-copy">
+            <p>GOOD FOOD. GREAT NEIGHBOURS.</p>
+            <h1>Your neighbourhood,<br />served fresh.</h1>
+            <span>Discover local favourites and bring the best of your block home.</span>
           </div>
-          <Link className="customer-marketplace-home-link" to="/">Back to home</Link>
-        </div>
+          <div className="customer-hero-art" aria-hidden="true">
+            <span>✦</span>
+            <span>🥡</span>
+            <span>✳</span>
+          </div>
+          <button type="button" onClick={() => chooseLocationMode("nearby")}>
+            Explore nearby <span aria-hidden="true">→</span>
+          </button>
+        </section>
 
-        <label className="customer-vendor-search">
-          <span aria-hidden="true">⌕</span>
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by business or category"
-            aria-label="Search vendors by name or category"
-          />
-        </label>
-
-        {coordinates && (
-          <p className="customer-location-summary" role="status">
-            Showing vendors near {coordinates.latitude.toFixed(5)},{" "}
-            {coordinates.longitude.toFixed(5)}
-          </p>
-        )}
-
-        {locationError && (
-          <p className="customer-marketplace-error" role="alert">{locationError}</p>
-        )}
-        {loadError && (
-          <p className="customer-marketplace-error" role="alert">{loadError}</p>
-        )}
-
-        {isLoading ? (
-          <p className="customer-marketplace-empty" role="status">
-            Finding approved businesses near you...
-          </p>
-        ) : locationError || loadError ? null : filteredVendors.length === 0 ? (
-          <p className="customer-marketplace-empty">
-            {search.trim()
-              ? "No vendors match your search. Try another name or category."
-              : "There are no approved vendors nearby yet."}
-          </p>
-        ) : (
-          <>
-            <p className="customer-marketplace-count">
-              {filteredVendors.length} local{" "}
-              {filteredVendors.length === 1 ? "business" : "businesses"}
-            </p>
-            <div className="customer-vendor-grid">
-              {filteredVendors.map((vendor) => (
-                <article className="customer-vendor-card" key={vendor.id}>
-                  <Link className="customer-vendor-link" to={`/vendors/${vendor.id}`}>
-                    <img
-                      className="customer-vendor-image"
-                      src={getVendorImage(vendor)}
-                      alt={vendor.business_name || "Local business"}
-                      loading="lazy"
-                    />
-                    <div className="customer-vendor-details">
-                      <div className="customer-vendor-heading">
-                        <h2>{vendor.business_name || "Local business"}</h2>
-                        <span className="customer-vendor-distance">
-                          {formatDistance(vendor.distance_meters)}
-                        </span>
-                      </div>
-                      <p>{vendor.category || "Local business"}</p>
-                    </div>
-                  </Link>
-                </article>
-              ))}
+        <section className="customer-category-section" aria-labelledby="category-title">
+          <div className="customer-section-heading">
+            <div>
+              <p className="customer-marketplace-eyebrow">Browse by craving</p>
+              <h2 id="category-title">What are you in the mood for?</h2>
             </div>
-          </>
-        )}
+          </div>
+          <div className="customer-category-scroll" aria-label="Product categories">
+            {CATEGORIES.map((category) => (
+              <button
+                className={`customer-category${selectedCategory === category.label ? " is-selected" : ""}`}
+                key={category.label}
+                type="button"
+                aria-pressed={selectedCategory === category.label}
+                onClick={() => setSelectedCategory(category.label)}
+              >
+                <span className="customer-category-icon" aria-hidden="true">
+                  {category.icon}
+                </span>
+                <span>{category.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="customer-discovery-section" aria-labelledby="discover-title">
+          <div className="customer-discovery-heading">
+            <div>
+              <p className="customer-marketplace-eyebrow">A little closer to home</p>
+              <h2 id="discover-title">
+                {locationMode === "nearby" ? "Around your neighbourhood" : "Local favourites"}
+              </h2>
+            </div>
+            <div className="customer-location-tabs" role="tablist" aria-label="Vendor location">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={locationMode === "nearby"}
+                className={locationMode === "nearby" ? "is-selected" : ""}
+                onClick={() => chooseLocationMode("nearby")}
+              >
+                Nearby
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={locationMode === "all"}
+                className={locationMode === "all" ? "is-selected" : ""}
+                onClick={() => chooseLocationMode("all")}
+              >
+                All
+              </button>
+            </div>
+          </div>
+
+          {locationMode === "nearby" && locationError && (
+            <div className="customer-marketplace-error" role="alert">
+              <span>{locationError}</span>
+              <button type="button" onClick={retryLocation}>Try again</button>
+            </div>
+          )}
+          {loadError && (
+            <p className="customer-marketplace-error" role="alert">{loadError}</p>
+          )}
+          {cartNotice && (
+            <p className="customer-cart-notice" role="status">{cartNotice}</p>
+          )}
+
+          {isLoading ? (
+            <p className="customer-marketplace-empty" role="status">
+              {locationMode === "nearby" && isLocating
+                ? "Finding your neighbourhood..."
+                : "Loading local favourites..."}
+            </p>
+          ) : locationMode === "nearby" && locationError ? null : filteredProducts.length === 0 ? (
+            <p className="customer-marketplace-empty">
+              {products.length === 0
+                ? "No products are available here yet."
+                : "No products match those filters. Try another category or search."}
+            </p>
+          ) : (
+            <>
+              <p className="customer-marketplace-count">
+                {filteredProducts.length} local{" "}
+                {filteredProducts.length === 1 ? "favourite" : "favourites"}
+              </p>
+              <div className="customer-product-grid">
+                {filteredProducts.map((product) => (
+                  <article className="customer-product-card" key={product.id}>
+                    <div className="customer-product-media">
+                      <Link
+                        to={`/vendor/${product.vendor.id}`}
+                        aria-label={`View ${product.vendor.business_name}`}
+                      >
+                        <img
+                          src={getProductImage(product)}
+                          alt={product.name}
+                          loading="lazy"
+                          onError={(event) => {
+                            event.currentTarget.onerror = null;
+                            event.currentTarget.src = CATEGORY_IMAGES.default;
+                          }}
+                        />
+                      </Link>
+                      <span className="customer-product-distance">
+                        {formatDistance(product.distance_meters)}
+                      </span>
+                    </div>
+                    <div className="customer-product-details">
+                      <Link
+                        className="customer-product-vendor"
+                        to={`/vendor/${product.vendor.id}`}
+                      >
+                        {product.vendor.business_name || "Local business"}
+                      </Link>
+                      <h3>{product.name}</h3>
+                      <div className="customer-product-meta">
+                        <span className="customer-product-rating">
+                          <span aria-hidden="true">★</span>{" "}
+                          {product.rating || product.vendor.rating || "New"}
+                        </span>
+                        <span>{product.category || product.vendor.category}</span>
+                      </div>
+                      <div className="customer-product-footer">
+                        <strong>{formatPrice(product.price)}</strong>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            addToCart(product);
+                            setCartNotice(`${product.name} added to your cart.`);
+                          }}
+                        >
+                          Add to Cart
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
       </section>
+
+      <nav className="customer-bottom-nav" aria-label="Customer navigation">
+        <Link className="is-active" to="/customer-home">
+          <span aria-hidden="true"><Home size={21} /></span>
+          <small>Home</small>
+        </Link>
+        <button type="button" onClick={focusSearch}>
+          <span aria-hidden="true"><Search size={21} /></span>
+          <small>Search</small>
+        </button>
+        <Link to="/cart" aria-label={`Cart, ${itemCount} items`}>
+          <span className="customer-bottom-cart-icon" aria-hidden="true">
+            <ShoppingCart size={21} />
+          </span>
+          {itemCount > 0 && <span className="customer-bottom-cart-badge">{itemCount}</span>}
+          <small>Cart</small>
+        </Link>
+        <Link to="/customer-home">
+          <span aria-hidden="true"><UserRound size={21} /></span>
+          <small>Profile</small>
+        </Link>
+      </nav>
     </main>
   );
 }

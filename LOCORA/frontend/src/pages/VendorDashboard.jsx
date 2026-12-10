@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
+import Navbar from "../components/Navbar";
 import { supabase } from "../lib/supabaseClient";
+import {
+  removeVendorDocuments,
+  uploadVendorDocument,
+  validateVendorDocument,
+} from "../lib/vendorDocuments";
 import "./VendorDashboard.css";
 
 function formatPrice(value) {
@@ -35,8 +40,11 @@ export default function VendorDashboard() {
   const [products, setProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSavingProduct, setIsSavingProduct] = useState(false);
+  const [isUploadingDocuments, setIsUploadingDocuments] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [documentUploadError, setDocumentUploadError] = useState("");
+  const [documentUploadSuccess, setDocumentUploadSuccess] = useState("");
 
   useEffect(() => {
     let isMounted = true;
@@ -48,7 +56,7 @@ export default function VendorDashboard() {
       try {
         const { data: vendorData, error: vendorError } = await supabase
           .from("vendors")
-          .select("id, business_name, category, status")
+          .select("id, business_name, category, status, document_url, id_document_url")
           .eq("user_id", user.id)
           .maybeSingle();
 
@@ -117,6 +125,91 @@ export default function VendorDashboard() {
     };
   }, [user?.id]);
 
+  async function handleUploadDocuments(event) {
+    event.preventDefault();
+    setDocumentUploadError("");
+    setDocumentUploadSuccess("");
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const businessLicense = formData.get("businessLicense");
+    const idProof = formData.get("idProof");
+    const hasBusinessLicense = businessLicense instanceof File && businessLicense.size > 0;
+    const hasIdProof = idProof instanceof File && idProof.size > 0;
+    const uploadedPaths = [];
+
+    try {
+      if (!hasBusinessLicense && !hasIdProof) {
+        throw new Error("Choose at least one document to upload.");
+      }
+      if (!hasBusinessLicense && !vendor.document_url) {
+        throw new Error("Please upload your business license.");
+      }
+      if (!hasIdProof && !vendor.id_document_url) {
+        throw new Error("Please upload your ID proof.");
+      }
+      if (hasBusinessLicense) {
+        validateVendorDocument(businessLicense, "Business license");
+      }
+      if (hasIdProof) {
+        validateVendorDocument(idProof, "ID proof");
+      }
+
+      setIsUploadingDocuments(true);
+      const updates = {};
+
+      if (hasBusinessLicense) {
+        const upload = await uploadVendorDocument(
+          user.id,
+          businessLicense,
+          "business-license"
+        );
+        uploadedPaths.push(upload.path);
+        updates.document_url = upload.url;
+      }
+      if (hasIdProof) {
+        const upload = await uploadVendorDocument(user.id, idProof, "id-proof");
+        uploadedPaths.push(upload.path);
+        updates.id_document_url = upload.url;
+      }
+
+      const { data, error: updateError } = await supabase
+        .from("vendors")
+        .update(updates)
+        .eq("user_id", user.id)
+        .eq("status", "PENDING_VERIFICATION")
+        .select("id, document_url, id_document_url")
+        .maybeSingle();
+
+      if (updateError) {
+        throw updateError;
+      }
+      if (!data) {
+        throw new Error("Your pending vendor profile could not be updated.");
+      }
+
+      setVendor((currentVendor) => ({ ...currentVendor, ...data }));
+      setDocumentUploadSuccess("Your verification documents have been uploaded.");
+      uploadedPaths.length = 0;
+      form.reset();
+    } catch (uploadError) {
+      if (uploadedPaths.length > 0) {
+        try {
+          await removeVendorDocuments(uploadedPaths);
+        } catch (cleanupError) {
+          console.error("Unable to clean up uploaded verification files:", cleanupError);
+        }
+      }
+      setDocumentUploadError(
+        uploadError instanceof Error
+          ? uploadError.message
+          : "Unable to upload your verification documents."
+      );
+    } finally {
+      setIsUploadingDocuments(false);
+    }
+  }
+
   async function handleAddProduct(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -173,13 +266,7 @@ export default function VendorDashboard() {
 
   return (
     <main className="vendor-dashboard-page">
-      <header className="vendor-dashboard-header">
-        <div>
-          <Link className="vendor-dashboard-brand" to="/">LOCORA</Link>
-          <p>Vendor workspace</p>
-        </div>
-        <span className="vendor-dashboard-badge">VENDOR</span>
-      </header>
+      <Navbar />
 
       <section className="vendor-dashboard-content">
         {isLoading ? (
@@ -197,6 +284,66 @@ export default function VendorDashboard() {
               We’re verifying your business details. Your store dashboard will
               be available once your account is approved.
             </p>
+            <section className="vendor-pending-documents">
+              <h2>Verification documents</h2>
+              <p>Upload a PDF, JPG, or PNG file up to 1 MB for each document.</p>
+              {vendor.document_url && (
+                <p>
+                  Business license uploaded.{" "}
+                  <a href={vendor.document_url} target="_blank" rel="noopener noreferrer">
+                    View document
+                  </a>
+                </p>
+              )}
+              {vendor.id_document_url && (
+                <p>
+                  ID proof uploaded.{" "}
+                  <a href={vendor.id_document_url} target="_blank" rel="noopener noreferrer">
+                    View document
+                  </a>
+                </p>
+              )}
+              {documentUploadError && (
+                <p className="vendor-dashboard-error" role="alert">
+                  {documentUploadError}
+                </p>
+              )}
+              {documentUploadSuccess && (
+                <p className="vendor-dashboard-success" role="status">
+                  {documentUploadSuccess}
+                </p>
+              )}
+              <form
+                className="vendor-product-form vendor-document-upload-form"
+                onSubmit={handleUploadDocuments}
+              >
+                <label>
+                  Business license
+                  <input
+                    name="businessLicense"
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                    required={!vendor.document_url}
+                  />
+                </label>
+                <label>
+                  ID proof
+                  <input
+                    name="idProof"
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                    required={!vendor.id_document_url}
+                  />
+                </label>
+                <button
+                  className="vendor-dashboard-submit"
+                  type="submit"
+                  disabled={isUploadingDocuments}
+                >
+                  {isUploadingDocuments ? "Uploading documents..." : "Upload documents"}
+                </button>
+              </form>
+            </section>
           </div>
         ) : vendor?.status !== "APPROVED" ? (
           <div className="vendor-review-card">

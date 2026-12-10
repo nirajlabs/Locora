@@ -26,6 +26,14 @@ export default function App() {
         }
       />
       <Route
+        path="/vendor/:id"
+        element={
+          <ProtectedRoute allowedRole="CUSTOMER">
+            <VendorProfile />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/vendors/:vendorId"
         element={
           <ProtectedRoute allowedRole="CUSTOMER">

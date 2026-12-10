@@ -4,30 +4,6 @@
   color: #211d17;
 }
 
-.vendor-dashboard-header {
-  min-height: 78px;
-  padding: 14px 5%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  background: #0b211b;
-  color: #f8f3e8;
-}
-
-.vendor-dashboard-brand {
-  color: #e4bd76;
-  font: 500 25px "Playfair Display", Georgia, serif;
-  letter-spacing: .04em;
-}
-
-.vendor-dashboard-header p {
-  margin-top: 3px;
-  color: #d3c9b8;
-  font-size: 12px;
-}
-
-.vendor-dashboard-badge,
 .vendor-approved-badge,
 .vendor-order-status {
   padding: 7px 11px;
@@ -151,6 +127,35 @@
   margin-bottom: 18px;
   color: #9b7740;
   font-size: 34px;
+}
+
+.vendor-pending-documents {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid #eee4d5;
+  text-align: left;
+}
+
+.vendor-pending-documents h2 {
+  margin-bottom: 8px;
+  color: #211d17;
+  font: 500 21px "Playfair Display", Georgia, serif;
+}
+
+.vendor-pending-documents > p {
+  margin: 8px 0;
+  color: #665c4e;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.vendor-pending-documents > p a {
+  color: #123b2d;
+  font-weight: 600;
+}
+
+.vendor-document-upload-form {
+  margin-top: 18px;
 }
 
 .vendor-dashboard-error,

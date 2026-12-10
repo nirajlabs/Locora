@@ -49,8 +49,10 @@ export default function AuthProvider({ children }) {
         const { data, error } = await supabase
           .from("customers")
           .select("role")
-          .eq("user_id", userId)
+          .eq("id", userId)
           .maybeSingle();
+
+        console.log("Role fetched from DB:", data?.role);
 
         if (error) {
           throw error;
@@ -66,6 +68,7 @@ export default function AuthProvider({ children }) {
           );
         }
       } catch (error) {
+        console.error(error);
         if (isMounted) {
           const fallbackRole = appRole || userRole || null;
           setRole(

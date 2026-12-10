@@ -1,17 +1,11 @@
 import { Link } from "react-router-dom";
+import Navbar from "../components/Navbar";
 import "./LandingPage.css";
 
 export default function LandingPage() {
   return (
     <main className="entry-page">
-      <header className="entry-header">
-        <Link className="entry-brand" to="/" aria-label="LOCORA home">
-          <span className="entry-brand-mark" aria-hidden="true">✿</span>
-          LOCORA
-        </Link>
-        <p className="entry-header-note">Local life, a little closer.</p>
-        <Link className="entry-sign-in" to="/login">Sign in <span aria-hidden="true">↗</span></Link>
-      </header>
+      <Navbar />
 
       <section className="entry-content">
         <div className="entry-intro">
