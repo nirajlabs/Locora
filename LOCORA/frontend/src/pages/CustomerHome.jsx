@@ -2,21 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell, ChevronDown, Home, MapPin, Search, ShoppingCart, UserRound } from "lucide-react";
 import Navbar from "../components/Navbar";
+import { useAuth } from "../auth/useAuth";
 import { useCart } from "../cart/useCart";
 import { supabase } from "../lib/supabaseClient";
 import "./CustomerHome.css";
-
-const CATEGORIES = [
-  { label: "All", icon: "✦" },
-  { label: "Burger", icon: "🍔" },
-  { label: "Pizza", icon: "🍕" },
-  { label: "Ramen", icon: "🍜" },
-  { label: "Coffee", icon: "☕" },
-  { label: "Bakery", icon: "🥐" },
-  { label: "Dessert", icon: "🍰" },
-  { label: "Groceries", icon: "🛍️" },
-  { label: "Services", icon: "✂️" },
-];
 
 const CATEGORY_IMAGES = {
   restaurant:
@@ -155,7 +144,31 @@ function formatPrice(value) {
   return `₹${Number(value).toLocaleString("en-IN")}`;
 }
 
+function getCategoryIcon(category) {
+  const normalizedCategory = category.toLowerCase();
+  if (/grocery|market|food/.test(normalizedCategory)) {
+    return "🛍️";
+  }
+  if (/clothing|apparel|fashion/.test(normalizedCategory)) {
+    return "👕";
+  }
+  if (/home|decor|furniture/.test(normalizedCategory)) {
+    return "🏡";
+  }
+  if (/beauty|care|wellness/.test(normalizedCategory)) {
+    return "✨";
+  }
+  if (/book|stationery/.test(normalizedCategory)) {
+    return "📚";
+  }
+  if (/service|repair/.test(normalizedCategory)) {
+    return "🧰";
+  }
+  return "📦";
+}
+
 export default function CustomerHome() {
+  const { user } = useAuth();
   const { addToCart, itemCount } = useCart();
   const [products, setProducts] = useState([]);
   const [coordinates, setCoordinates] = useState(null);
@@ -163,6 +176,7 @@ export default function CustomerHome() {
   const [locationRequestId, setLocationRequestId] = useState(0);
   const [isLocating, setIsLocating] = useState(true);
   const [locationError, setLocationError] = useState("");
+  const [locationSaveError, setLocationSaveError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -176,23 +190,52 @@ export default function CustomerHome() {
 
     async function locateCustomer() {
       setIsLocating(true);
+      setLocationSaveError("");
+      let coords;
       try {
-        const { coords } = await getCurrentPosition();
-        if (isMounted) {
-          setCoordinates({
-            latitude: coords.latitude,
-            longitude: coords.longitude,
-          });
-          setLocationError("");
-        }
+        ({ coords } = await getCurrentPosition());
       } catch (error) {
         if (isMounted) {
           setLocationError(getGeolocationError(error));
-        }
-      } finally {
-        if (isMounted) {
           setIsLocating(false);
         }
+        return;
+      }
+
+      if (user?.id) {
+        try {
+          const { error: saveError } = await supabase
+            .from("customers")
+            .update({
+              location: `(${coords.longitude},${coords.latitude})`,
+            })
+            .eq("user_id", user.id)
+            .select("user_id")
+            .single();
+
+          if (saveError) {
+            throw saveError;
+          }
+          if (isMounted) {
+            setLocationSaveError("");
+          }
+        } catch (saveError) {
+          console.error("Unable to save the customer's current location:", saveError);
+          if (isMounted) {
+            setLocationSaveError(
+              "Your current location could not be saved for checkout fees. Update it from My Profile."
+            );
+          }
+        }
+      }
+
+      if (isMounted) {
+        setCoordinates({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+        });
+        setLocationError("");
+        setIsLocating(false);
       }
     }
 
@@ -200,7 +243,7 @@ export default function CustomerHome() {
     return () => {
       isMounted = false;
     };
-  }, [locationRequestId]);
+  }, [locationRequestId, user?.id]);
 
   useEffect(() => {
     let isMounted = true;
@@ -302,14 +345,34 @@ export default function CustomerHome() {
     };
   }, [locationMode, coordinates, locationError]);
 
+  const categories = useMemo(
+    () => [
+      { label: "All", icon: "✦" },
+      ...[
+        ...new Set(
+          products
+            .map((product) => product.category?.trim() || product.vendor.category?.trim())
+            .filter(Boolean)
+        ),
+      ]
+        .sort((left, right) => left.localeCompare(right))
+        .map((label) => ({ label, icon: getCategoryIcon(label) })),
+    ],
+    [products]
+  );
+  const activeCategory = categories.some(
+    (category) => category.label === selectedCategory
+  )
+    ? selectedCategory
+    : "All";
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
     return products.filter((product) => {
       const categoryMatches =
-        selectedCategory === "All" ||
+        activeCategory === "All" ||
         `${product.category || ""} ${product.vendor.category || ""}`
           .toLowerCase()
-          .includes(selectedCategory.toLowerCase());
+          .includes(activeCategory.toLowerCase());
       const searchMatches =
         !query ||
         `${product.name || ""} ${product.category || ""} ${product.vendor.business_name || ""} ${product.vendor.category || ""}`
@@ -318,7 +381,7 @@ export default function CustomerHome() {
 
       return categoryMatches && searchMatches;
     });
-  }, [products, search, selectedCategory]);
+  }, [products, search, activeCategory]);
 
   function chooseLocationMode(mode) {
     setLocationMode(mode);
@@ -405,13 +468,13 @@ export default function CustomerHome() {
       <section className="customer-marketplace-content">
         <section className="customer-hero-banner">
           <div className="customer-hero-copy">
-            <p>GOOD FOOD. GREAT NEIGHBOURS.</p>
+            <p>LOCAL FINDS. NEIGHBOURHOOD FAVOURITES.</p>
             <h1>Your neighbourhood,<br />served fresh.</h1>
-            <span>Discover local favourites and bring the best of your block home.</span>
+            <span>Discover useful finds and standout products from businesses around you.</span>
           </div>
           <div className="customer-hero-art" aria-hidden="true">
             <span>✦</span>
-            <span>🥡</span>
+            <span>🛍️</span>
             <span>✳</span>
           </div>
           <button type="button" onClick={() => chooseLocationMode("nearby")}>
@@ -422,17 +485,17 @@ export default function CustomerHome() {
         <section className="customer-category-section" aria-labelledby="category-title">
           <div className="customer-section-heading">
             <div>
-              <p className="customer-marketplace-eyebrow">Browse by craving</p>
-              <h2 id="category-title">What are you in the mood for?</h2>
+              <p className="customer-marketplace-eyebrow">Shop neighbourhood businesses</p>
+              <h2 id="category-title">Browse local products</h2>
             </div>
           </div>
           <div className="customer-category-scroll" aria-label="Product categories">
-            {CATEGORIES.map((category) => (
+            {categories.map((category) => (
               <button
-                className={`customer-category${selectedCategory === category.label ? " is-selected" : ""}`}
+                className={`customer-category${activeCategory === category.label ? " is-selected" : ""}`}
                 key={category.label}
                 type="button"
-                aria-pressed={selectedCategory === category.label}
+                aria-pressed={activeCategory === category.label}
                 onClick={() => setSelectedCategory(category.label)}
               >
                 <span className="customer-category-icon" aria-hidden="true">
@@ -474,6 +537,12 @@ export default function CustomerHome() {
             </div>
           </div>
 
+          {locationSaveError && (
+            <p className="customer-location-save-warning" role="alert">
+              {locationSaveError}{" "}
+              <Link to="/customer-profile">Open My Profile</Link>
+            </p>
+          )}
           {locationMode === "nearby" && locationError && (
             <div className="customer-marketplace-error" role="alert">
               <span>{locationError}</span>
@@ -579,7 +648,7 @@ export default function CustomerHome() {
           {itemCount > 0 && <span className="customer-bottom-cart-badge">{itemCount}</span>}
           <small>Cart</small>
         </Link>
-        <Link to="/customer-home">
+        <Link to="/customer-profile">
           <span aria-hidden="true"><UserRound size={21} /></span>
           <small>Profile</small>
         </Link>

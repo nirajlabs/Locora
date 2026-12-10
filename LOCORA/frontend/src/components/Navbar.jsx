@@ -77,7 +77,7 @@ export default function Navbar({ searchValue, onSearchChange }) {
               <ShoppingCart size={15} aria-hidden="true" />
               <span>Cart{itemCount > 0 ? ` (${itemCount})` : ""}</span>
             </Link>
-            <Link className="app-navbar-link" to="/customer-home">
+            <Link className="app-navbar-link" to="/customer-profile">
               <UserRound size={15} aria-hidden="true" />
               <span>My Profile</span>
             </Link>

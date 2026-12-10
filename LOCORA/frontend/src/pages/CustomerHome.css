@@ -558,6 +558,18 @@
   font-size: 13px;
 }
 
+.customer-location-save-warning {
+  margin: 14px 0 0;
+  color: #a33428;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.customer-location-save-warning a {
+  color: #236448;
+  font-weight: 700;
+}
+
 .customer-marketplace-error button {
   flex: 0 0 auto;
 }

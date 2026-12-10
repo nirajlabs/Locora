@@ -7,6 +7,7 @@ import Login from "./pages/Login";
 import VendorRegister from "./pages/VendorRegister";
 import VendorProfile from "./pages/VendorProfile";
 import Cart from "./pages/Cart";
+import Profile from "./pages/Profile";
 import VendorDashboard from "./pages/VendorDashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -22,6 +23,14 @@ export default function App() {
         element={
           <ProtectedRoute allowedRole="CUSTOMER">
             <CustomerHome />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/customer-profile"
+        element={
+          <ProtectedRoute allowedRole="CUSTOMER">
+            <Profile />
           </ProtectedRoute>
         }
       />
